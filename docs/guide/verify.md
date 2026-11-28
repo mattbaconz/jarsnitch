@@ -16,7 +16,7 @@ Later, jarsnitch verify plugins/ says whether any of these jars changed on disk.
 The baseline records the jars as they are now, so record files you trust: jarsnitch check compares them with their official releases. Keep a copy where the server can't write.
 ```
 
-› real output: jarsnitch 0.4.0, exit code 0
+› real output: jarsnitch 0.5.0, exit code 0
 
 - The baseline goes in `jarsnitch-baseline.json` in the current folder. `--file <path>` puts it somewhere else. Running `baseline` again replaces it.
 - It records the jars as they are now, so a jar that was already changed stays changed. [Check them against their official releases](check.md) and [scan them](scan.md) first.
@@ -28,11 +28,11 @@ The baseline records the jars as they are now, so record files you trust: jarsni
 When every jar is the one you recorded:
 
 ```out $ jarsnitch verify plugins/
-All 3 jars match the baseline in jarsnitch-baseline.json, made 2026-11-28 01:20 UTC.
+All 3 jars match the baseline in jarsnitch-baseline.json, made 2026-11-28 17:55 UTC.
 Matching the baseline means a jar has the same bytes as when it was recorded; it isn't a check of what the code does. jarsnitch scan shows that.
 ```
 
-› real output: jarsnitch 0.4.0, exit code 0
+› real output: jarsnitch 0.5.0, exit code 0
 
 After `SampleShop.jar` was overwritten with another version (SampleShop is made up):
 
@@ -66,13 +66,13 @@ Other files: ~ plugin.yml
 
 The server or Java reads plugin.yml: it sets commands, permissions or what loads.
 
-Since the baseline in jarsnitch-baseline.json, made 2026-11-28 01:20 UTC: 2 unchanged · 1 changed · 0 replaced · 0 new · 0 missing
+Since the baseline in jarsnitch-baseline.json, made 2026-11-28 17:55 UTC: 2 unchanged · 1 changed · 0 replaced · 0 new · 0 missing
 If you made these changes, record them with jarsnitch baseline plugins/.
 The baseline keeps hashes, not copies, so it can't show what changed inside a class. jarsnitch diff with a copy you trust shows that, and jarsnitch check compares a jar with its official release.
 Matching the baseline means a jar has the same bytes as when it was recorded; it isn't a check of what the code does. jarsnitch scan shows that.
 ```
 
-› real output: jarsnitch 0.4.0, exit code 2, the rest of what the jar adds and what it removes left out
+› real output: jarsnitch 0.5.0, exit code 2, the rest of what the jar adds and what it removes left out
 
 Name the same jars or folders, and the same `--file`, as when you recorded the baseline. Jars that match aren't listed, only counted.
 

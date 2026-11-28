@@ -33,10 +33,10 @@ nothing to scan, 2:
   verify  a jar changed, is new or is gone since the baseline
 ```
 
-› real output: jarsnitch 0.4.0
+› real output: jarsnitch 0.5.0
 
 - `-h` or `--help` anywhere on the line, or `help` as the first word, prints this and exits with 0.
-- `-V` or `--version` prints `jarsnitch 0.4.0` and exits with 0.
+- `-V` or `--version` prints `jarsnitch 0.5.0` and exits with 0.
 
 ## Options and arguments
 

@@ -251,8 +251,8 @@ One jar overwritten with another version, two unchanged:
 {
   "baseline": {
     "file": "jarsnitch-baseline.json",
-    "created": "2026-11-28T01:20:01Z",
-    "tool_version": "0.4.0",
+    "created": "2026-11-28T17:55:27Z",
+    "tool_version": "0.5.0",
     "jars": 3
   },
   "jars": [
@@ -289,7 +289,7 @@ One jar overwritten with another version, two unchanged:
 }
 ```
 
-› real output: jarsnitch 0.4.0, `verify plugins/ --json`, `diff` shortened to `same_code`
+› real output: jarsnitch 0.5.0, `verify plugins/ --json`, `diff` shortened to `same_code`
 
 The baseline file itself is jarsnitch's own: its format (`baseline_version`) can change between versions, and a version that can't read it says so.
 

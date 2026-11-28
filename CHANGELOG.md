@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-11-29
 
 - [added] `jarsnitch baseline <jar|folder>` records each jar's hashes in `jarsnitch-baseline.json` (or `--file <path>`): the file's SHA-256, one hash per class and per other file, the plugin descriptors, libraries and findings by rule and value. No code. `jarsnitch verify <jar|folder>` later says which jars changed on disk, were replaced by another file of the same plugin, are new or are gone, and for each changed jar what it adds, removes and changes since the baseline and which classes changed, as `diff` does. Exit code 2 when anything changed. Neither uses the network. See [Watch for changed jars](docs/guide/verify.md).
 
