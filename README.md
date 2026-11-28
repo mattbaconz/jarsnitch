@@ -32,6 +32,10 @@ jarsnitch diff MyPlugin-1.4.jar MyPlugin-1.5.jar
 jarsnitch check plugins/
 ```
 
+```bash
+jarsnitch baseline plugins/   # later: jarsnitch verify plugins/
+```
+
 ## Check an update before you install it
 
 A plugin you already trust can change in an update: a new owner, a compromised author account, a "fixed" re-upload from an unofficial site. `diff` compares two versions and leads with what the new one adds.
@@ -144,6 +148,20 @@ Official means the project published that file; it isn't a check of what the cod
 
 It's the one command that uses the network. It sends hashes, plugin names and versions, never your jars: see [what it sends](https://jarsnitch.mbaconz.workers.dev/docs/check/#what-it-sends). Exit code 2 means a jar's code differs from its official file, or a jar or its update adds a High finding. Paid plugins, and plugins published only on SpigotMC or GitHub, come back as not found. The website does the same with **Check against official releases**.
 
+## Did a jar on your server change?
+
+Code that infects jars rewrites plugins that are already on a server. `baseline` records each jar's hashes. `verify` later says which jars changed on disk, which are new and which are gone, and what each changed jar adds, as `diff` would. Exit code 2 means something changed, so it fits a cron job. The baseline keeps hashes, not copies, and neither command uses the network. See [Watch for changed jars](https://jarsnitch.mbaconz.workers.dev/docs/verify/).
+
+```bash
+jarsnitch baseline plugins/
+```
+
+```bash
+jarsnitch verify plugins/
+```
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/mattbaconz/jarsnitch/main/docs/media/cli-verify.png"><img src="https://raw.githubusercontent.com/mattbaconz/jarsnitch/main/docs/media/cli-verify.gif" alt="jarsnitch verify plugins/ run in a terminal after SampleShop.jar was overwritten: it is CHANGED since the baseline, names a new author and website, and adds two High findings, a way to download and run code and a possible hidden command; the other two jars are unchanged."></picture>
+
 ## What a finding tells you
 
 - **Severity:** info, notable or high. See [severities](https://jarsnitch.mbaconz.workers.dev/docs/rules/#severities).
@@ -228,21 +246,24 @@ Every report ends with:
 jarsnitch scan <jar|folder>... [--json]
 jarsnitch diff <old.jar> <new.jar> [--json]
 jarsnitch check <jar|folder>... [--mc <version>] [--no-updates] [--json]
+jarsnitch baseline <jar|folder>... [--file <path>]
+jarsnitch verify <jar|folder>... [--file <path>] [--json]
 jarsnitch --version
 jarsnitch --help
 ```
 
 - `scan` on a folder scans every `.jar` directly inside it (not subfolders).
 - `check` compares each jar with its official release on Modrinth and Hangar and looks for updates there. `--mc` only counts updates for that Minecraft version (on Hangar, for plugins with a Paper build); `--no-updates` skips them.
-- `--json` prints the full report. `scan` prints a JSON array with one report per jar, `diff` one object, `check` an array with one result per jar. See [the JSON format](https://jarsnitch.mbaconz.workers.dev/docs/json/).
+- `baseline` records each jar's hashes in `jarsnitch-baseline.json` (or `--file`). `verify` says later which jars changed on disk, are new or are gone, and what each changed jar adds.
+- `--json` prints the full report. `scan` prints a JSON array with one report per jar, `diff` one object, `check` an array with one result per jar, `verify` one object. See [the JSON format](https://jarsnitch.mbaconz.workers.dev/docs/json/).
 
 Exit codes:
 
-| Code | `scan` | `diff` | `check` |
-|---|---|---|---|
-| 0 | No High findings | The update adds no High findings | No jar's code differs from its official file, and no jar or update adds a High finding |
-| 1 | A file couldn't be read or isn't a zip, or there was nothing to scan (and no High findings) | Either file couldn't be read | A file couldn't be read, a request failed, or there was nothing to check |
-| 2 | At least one High finding | The update adds at least one High finding | A jar's code differs from its official file, or a jar or its update adds a High finding |
+| Code | `scan` | `diff` | `check` | `verify` |
+|---|---|---|---|---|
+| 0 | No High findings | The update adds no High findings | No jar's code differs from its official file, and no jar or update adds a High finding | Every jar matches the baseline |
+| 1 | A file couldn't be read or isn't a zip, or there was nothing to scan (and no High findings) | Either file couldn't be read | A file couldn't be read, a request failed, or there was nothing to check | The baseline or a jar couldn't be read, or there was nothing to verify |
+| 2 | At least one High finding | The update adds at least one High finding | A jar's code differs from its official file, or a jar or its update adds a High finding | A jar changed, was replaced, is new or is gone |
 
 Use exit code 2 to fail a CI job or an update script.
 

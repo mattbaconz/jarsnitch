@@ -5,26 +5,31 @@ use std::process::ExitCode;
 
 use check::{Checked, Source};
 use jarsnitch_core::{
-    Change, ClassChange, DISCLAIMER, Diff, Finding, Item, Limits, Report, Severity,
+    Change, ClassChange, CodeDiff, DISCLAIMER, Diff, Finding, Item, Limits, Report, Severity,
 };
 
-const USAGE: &str = "\
-jarsnitch: see what a Minecraft plugin can do before you install it
+const USAGE: &str = "\njarsnitch: see what a Minecraft plugin can do before you install it
 
 usage:
   jarsnitch scan <jar|folder>... [--json]
   jarsnitch diff <old.jar> <new.jar> [--json]
   jarsnitch check <jar|folder>... [--mc <version>] [--no-updates] [--json]
+  jarsnitch baseline <jar|folder>... [--file <path>]
+  jarsnitch verify <jar|folder>... [--file <path>] [--json]
   jarsnitch --version
 
 A folder means every .jar directly inside it.
 check compares each jar with the official release on Modrinth and Hangar and looks
 for updates there. It's the only command that uses the network.
-Exit codes: 0 no High findings (diff: none added; check: no jar's code differs from
-its official file and nothing adds a High finding), 1 a file couldn't be read, a
-request failed or there was nothing to scan, 2 at least one High finding (diff: the
-update adds one; check: a jar's code differs from its official file, or the jar or
-its update adds a High finding).";
+baseline records each jar's hashes in jarsnitch-baseline.json (or --file). verify
+says later which jars changed on disk, are new or are gone, and what changed.
+Exit codes: 0 nothing below, 1 a file couldn't be read, a request failed or there was
+nothing to scan, 2:
+  scan    at least one High finding
+  diff    the update adds a High finding
+  check   a jar's code differs from its official file, or the jar or its update
+          adds a High finding
+  verify  a jar changed, is new or is gone since the baseline";
 
 /// Changed classes listed before "and N more", besides those with notable or High code.
 const CLASS_LIST: usize = 10;
@@ -34,13 +39,15 @@ const CLASS_LIST: usize = 10;
 /// terminal. Print a blank line with `say!()`.
 macro_rules! say {
     () => { println!() };
-    ($($t:tt)*) => { println!("{}", visible(&format!($($t)*))) };
+    ($($t:tt)*) => { println!("{}", $crate::visible(&format!($($t)*))) };
 }
 
 /// `eprintln!`, made visible the same way.
 macro_rules! esay {
-    ($($t:tt)*) => { eprintln!("{}", visible(&format!($($t)*))) };
+    ($($t:tt)*) => { eprintln!("{}", $crate::visible(&format!($($t)*))) };
 }
+
+mod baseline;
 
 /// Control characters, and the ones that reorder or break text, which a terminal acts on.
 fn hidden(c: char) -> bool {
@@ -110,6 +117,17 @@ fn runtime_file(path: &str) -> bool {
         || mixins
 }
 
+/// The files among those that differ that the server or Java reads to decide what runs.
+fn runtime_files(c: &CodeDiff) -> Vec<String> {
+    c.changed_files
+        .iter()
+        .chain(&c.added_files)
+        .chain(&c.removed_files)
+        .filter(|f| runtime_file(f))
+        .cloned()
+        .collect()
+}
+
 /// The project's name or address contains the plugin's name, or the reverse.
 fn named_like(plugin: &str, o: &Source) -> bool {
     let norm = |s: &str| {
@@ -138,7 +156,7 @@ fn main() -> ExitCode {
         say!("jarsnitch {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
-    let (mut json, mut updates, mut mc) = (false, true, None);
+    let (mut json, mut updates, mut mc, mut file) = (false, true, None, None);
     let mut rest: Vec<&String> = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -154,6 +172,15 @@ fn main() -> ExitCode {
                 }
             },
             s if s.starts_with("--mc=") => mc = Some(s["--mc=".len()..].to_string()),
+            "--file" => match it.next() {
+                Some(v) => file = Some(v.clone()),
+                None => {
+                    esay!("error: --file needs a path, like --file jarsnitch-baseline.json");
+                    eprintln!("\n{USAGE}");
+                    return ExitCode::from(1);
+                }
+            },
+            s if s.starts_with("--file=") => file = Some(s["--file=".len()..].to_string()),
             s if s.starts_with('-') => {
                 esay!("error: unknown option {s}");
                 eprintln!("\n{USAGE}");
@@ -162,17 +189,33 @@ fn main() -> ExitCode {
             _ => rest.push(a),
         }
     }
-    let is_check = rest.first().is_some_and(|c| c.as_str() == "check");
-    if !is_check && (mc.is_some() || !updates) {
-        esay!("error: --mc and --no-updates only go with check");
+    let cmd = rest.first().map_or("", |c| c.as_str());
+    let wrong = if cmd != "check" && (mc.is_some() || !updates) {
+        Some("--mc and --no-updates only go with check")
+    } else if !matches!(cmd, "baseline" | "verify") && file.is_some() {
+        Some("--file only goes with baseline and verify")
+    } else if cmd == "baseline" && json {
+        Some("--json doesn't go with baseline: the baseline file is JSON")
+    } else {
+        None
+    };
+    if let Some(e) = wrong {
+        esay!("error: {e}");
         eprintln!("\n{USAGE}");
         return ExitCode::from(1);
     }
+    let file = file.as_deref().unwrap_or(baseline::DEFAULT_FILE);
     match rest.split_first() {
         Some((cmd, paths)) if cmd.as_str() == "scan" && !paths.is_empty() => scan(paths, json),
         Some((cmd, [old, new])) if cmd.as_str() == "diff" => diff(old, new, json),
         Some((cmd, paths)) if cmd.as_str() == "check" && !paths.is_empty() => {
             check(paths, json, mc.as_deref(), updates)
+        }
+        Some((cmd, paths)) if cmd.as_str() == "baseline" && !paths.is_empty() => {
+            baseline::baseline(paths, file)
+        }
+        Some((cmd, paths)) if cmd.as_str() == "verify" && !paths.is_empty() => {
+            baseline::verify(paths, json, file)
         }
         _ => {
             eprintln!("{USAGE}");
@@ -364,14 +407,7 @@ fn print_check(c: &Checked) {
                     say!("  Every file is the same; only the zip around them differs.");
                 } else {
                     say!("  Other files differ: {}", capped(&files, 8));
-                    let read: Vec<String> = c
-                        .changed_files
-                        .iter()
-                        .chain(&c.added_files)
-                        .chain(&c.removed_files)
-                        .filter(|f| runtime_file(f))
-                        .cloned()
-                        .collect();
+                    let read = runtime_files(c);
                     if !read.is_empty() {
                         say!(
                             "  The server or Java reads {}: it sets commands, permissions or what loads, so compare it with the official file.",

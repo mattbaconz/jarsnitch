@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub const SCHEMA_VERSION: u32 = 1;
 pub const DISCLAIMER: &str =
@@ -57,14 +57,14 @@ pub(crate) fn unreadable(warnings: &[Warning]) -> bool {
     warnings.iter().any(|w| w.code == "zip.unreadable" && w.location.is_empty())
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileInfo {
     pub name: String,
     pub size: u64,
     pub sha256: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PluginInfo {
     pub platform: String,
     pub descriptor: String,
@@ -85,7 +85,7 @@ pub struct PluginInfo {
     pub maven_libraries: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Library {
     pub group: String,
     pub artifact: String,
@@ -93,7 +93,7 @@ pub struct Library {
     pub location: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Nested {
     pub path: String,
     pub size: u64,

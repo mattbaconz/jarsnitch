@@ -9,6 +9,7 @@ Every report is also JSON: `--json` on the command line, **Download JSON** on th
 | `jarsnitch scan … --json` | An array of reports, one per jar, even for a single jar. |
 | `jarsnitch diff … --json` | One comparison object. Nothing at all when a file can't be read (exit code 1). |
 | `jarsnitch check … --json` | An array with one [check](#a-check) per jar. |
+| `jarsnitch verify … --json` | One [verification](#a-verification) object. |
 | Website, one jar | One report object, saved as `<file>.jarsnitch.json`. |
 | Website, several jars | An array of reports, saved as `plugins.jarsnitch.json`. |
 | Website, a comparison | One comparison object, saved as `<old>-vs-<new>.jarsnitch.json`. |
@@ -223,6 +224,74 @@ A re-zipped copy of an official release, checked with `--no-updates`:
 ```
 
 › real output: jarsnitch 0.4.0, `check griefprevention-rezipped.jar --no-updates --json`, Modrinth as of 15 Nov 2026, `diff` shortened to `code` and `same_code`
+
+## A verification
+
+`jarsnitch verify … --json` prints one object:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `baseline` | object | The baseline file: `file` (the path given), `created` (when it was recorded, UTC), `tool_version` (the jarsnitch that recorded it) and `jars` (how many jars it holds). |
+| `jars` | array | One entry per jar, sorted by file name, with the missing ones last. |
+
+Each entry in `jars`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `file` | string | The file name. |
+| `status` | string | `unchanged`, `changed`, `replaced`, `new` or `missing`; see [What you get for each jar](verify.md#what-you-get-for-each-jar). |
+| `plugin`, `version` | string or null | The plugin's name and version: from the jar now, or from the baseline for a missing jar. |
+| `was` | string or null | With `replaced`: the file name in the baseline. |
+| `diff` | object or null | With `changed` and `replaced`: a [comparison](#a-comparison) with the baseline as `old` and the jar as `new`, so `added` is what the jar adds since it was recorded. The baseline keeps one hash per class, so `changed_classes` have empty method, field and call lists, and `header_changed` is always `false`. Findings from the baseline have no evidence. |
+| `report` | object or null | With `new`: the jar's [report](#a-report). |
+
+One jar overwritten with another version, two unchanged:
+
+```json
+{
+  "baseline": {
+    "file": "jarsnitch-baseline.json",
+    "created": "2026-11-28T01:20:01Z",
+    "tool_version": "0.4.0",
+    "jars": 3
+  },
+  "jars": [
+    {
+      "file": "SampleShop.jar",
+      "status": "changed",
+      "plugin": "SampleShop",
+      "version": "1.4.1",
+      "was": null,
+      "diff": {
+        "same_code": false
+      },
+      "report": null
+    },
+    {
+      "file": "coreprotect.jar",
+      "status": "unchanged",
+      "plugin": "CoreProtect",
+      "version": "24.1",
+      "was": null,
+      "diff": null,
+      "report": null
+    },
+    {
+      "file": "griefprevention.jar",
+      "status": "unchanged",
+      "plugin": "GriefPrevention",
+      "version": "16.18.8",
+      "was": null,
+      "diff": null,
+      "report": null
+    }
+  ]
+}
+```
+
+› real output: jarsnitch 0.4.0, `verify plugins/ --json`, `diff` shortened to `same_code`
+
+The baseline file itself is jarsnitch's own: its format (`baseline_version`) can change between versions, and a version that can't read it says so.
 
 ## Examples
 
@@ -565,7 +634,7 @@ The sample update, without `old` and `new`, which hold each side's file, plugins
 
 ## Order and stability
 
-- **Deterministic.** The same jar gives byte-identical JSON on every platform. There are no timestamps, paths always use `/`, and every list is sorted.
+- **Deterministic.** The same jar gives byte-identical JSON on every platform. There are no timestamps (except `created` in a verification, from the baseline file), paths always use `/`, and every list is sorted.
 - **Findings** are sorted by severity (high first), then rule id, then value. Evidence is sorted by location, method and detail, without duplicates. A path's steps go from the entry point to the code. Unlike the text output, the JSON doesn't move findings that aren't called; filter on `reached` instead.
 - **Stable.** Adding a field isn't a breaking change. Renaming or removing a field, or changing what it means, raises `schema_version`. Rule ids are never renamed or reused.
 - **A check** reports what Modrinth and Hangar list when it runs, so the same jar can get another result later. Each `diff` in it carries its own `schema_version`.
@@ -595,6 +664,12 @@ Jars whose code differs from the official file:
 
 ```bash
 jarsnitch check plugins/ --json | jq -r '.[] | select(.status == "differs") | "\(.file)  \(.official.url)"'
+```
+
+Jars that changed since the baseline, are new or are gone:
+
+```bash
+jarsnitch verify plugins/ --json | jq -r '.jars[] | select(.status != "unchanged") | "\(.status)  \(.file)"'
 ```
 
 Updates, with the version you run:

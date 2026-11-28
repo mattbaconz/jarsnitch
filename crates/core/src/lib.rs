@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod archive;
+mod baseline;
 mod class;
 mod diff;
 mod meta;
@@ -15,6 +16,7 @@ mod rules;
 mod scan;
 mod strings;
 
+pub use baseline::{Fingerprint, fingerprint, verify};
 pub use diff::{Change, ClassChange, CodeDiff, Diff, Item, Key, OldNew, Side};
 pub use report::*;
 pub use rules::{RULES, Rule, rule};

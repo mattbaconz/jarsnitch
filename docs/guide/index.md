@@ -11,6 +11,7 @@ These pages cover the website at <https://jarsnitch.mbaconz.workers.dev> and the
 - **I have a jar.** Drop it on the website or run `jarsnitch scan MyPlugin.jar`. Start with [Scan a plugin](scan.md), then [Read a report](report.md).
 - **I'm about to update a plugin.** Compare the version you run with the new one and read what the update adds. Start with [Compare two versions](compare.md).
 - **I want to know whether my copy is the official file.** Check it against Modrinth and Hangar, and see what the latest release adds. Start with [Check against official releases](check.md).
+- **I want to know if a jar on my server changes.** Record a baseline now, and verify the folder later or on a schedule. Start with [Watch for changed jars](verify.md).
 - **I check plugins in CI or an update script.** Exit code 2 means a High finding, or an update that adds one. Start with [Command line](cli.md).
 
 ## Severities

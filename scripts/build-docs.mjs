@@ -33,6 +33,7 @@ const PAGES = [
   { group: "Use", slug: "scan", title: "Scan a plugin", src: "docs/guide/scan.md", blurb: "One jar, several, or a whole plugins folder, on the website or with jarsnitch scan." },
   { group: "Use", slug: "compare", title: "Compare two versions", src: "docs/guide/compare.md", blurb: "See what an update adds before you install it, including a new author or website." },
   { group: "Use", slug: "check", title: "Check against official releases", src: "docs/guide/check.md", blurb: "Is your copy the file the project published on Modrinth or Hangar? What differs if not, and what the update adds." },
+  { group: "Use", slug: "verify", title: "Watch for changed jars", src: "docs/guide/verify.md", blurb: "Record your plugins' hashes, then find out later which jars changed on disk, are new or are gone, and what they add." },
   { group: "Use", slug: "report", title: "Read a report", src: "docs/guide/report.md", blurb: "What each part of a finding means, and every line of the website and command line reports." },
   { group: "Use", slug: "call-graph", title: "The call graph", src: "docs/guide/call-graph.md", blurb: "How calls are followed from the plugin's entry points, and what \u201cnot called\u201d means." },
   { group: "Reference", slug: "rules", title: "Rules", src: "docs/guide/rules.md", blurb: "Every rule: what it looks for, why it matters and its common legitimate uses." },

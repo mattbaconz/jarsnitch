@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [added] `jarsnitch baseline <jar|folder>` records each jar's hashes in `jarsnitch-baseline.json` (or `--file <path>`): the file's SHA-256, one hash per class and per other file, the plugin descriptors, libraries and findings by rule and value. No code. `jarsnitch verify <jar|folder>` later says which jars changed on disk, were replaced by another file of the same plugin, are new or are gone, and for each changed jar what it adds, removes and changes since the baseline and which classes changed, as `diff` does. Exit code 2 when anything changed. Neither uses the network. See [Watch for changed jars](docs/guide/verify.md).
+
 ## 0.4.0 - 2026-11-16
 
 - [added] `jarsnitch check <jar|folder>` looks each jar up on Modrinth and Hangar and says whether it's the file the project published, the same code in a different file, or code that differs from the official file of its version, and then shows what it adds. It also finds the latest release for your server software (`--mc` for one Minecraft version, `--no-updates` to skip) and compares it with your jar. Exit code 2 when a jar's code differs from the official file, the jar adds a High finding to it, or the update adds one. It's the only command that uses the network: it sends hashes, plugin names and versions, never the jars. See [Check against official releases](docs/guide/check.md).

@@ -1,6 +1,6 @@
 # Command line
 
-`jarsnitch` is a single binary with three commands: `scan`, `diff` and `check`. It reads the files you name and writes a report. It needs no Java, reads no config file or environment variable and prints no colour. Only `check` uses the network; see [Check against official releases](check.md).
+`jarsnitch` is a single binary with five commands: `scan`, `diff`, `check`, `baseline` and `verify`. It reads the files you name and writes a report; `baseline` also writes the baseline file. It needs no Java, reads no config file or environment variable and prints no colour. Only `check` uses the network; see [Check against official releases](check.md).
 
 ## Synopsis
 
@@ -15,16 +15,22 @@ usage:
   jarsnitch scan <jar|folder>... [--json]
   jarsnitch diff <old.jar> <new.jar> [--json]
   jarsnitch check <jar|folder>... [--mc <version>] [--no-updates] [--json]
+  jarsnitch baseline <jar|folder>... [--file <path>]
+  jarsnitch verify <jar|folder>... [--file <path>] [--json]
   jarsnitch --version
 
 A folder means every .jar directly inside it.
 check compares each jar with the official release on Modrinth and Hangar and looks
 for updates there. It's the only command that uses the network.
-Exit codes: 0 no High findings (diff: none added; check: no jar's code differs from
-its official file and nothing adds a High finding), 1 a file couldn't be read, a
-request failed or there was nothing to scan, 2 at least one High finding (diff: the
-update adds one; check: a jar's code differs from its official file, or the jar or
-its update adds a High finding).
+baseline records each jar's hashes in jarsnitch-baseline.json (or --file). verify
+says later which jars changed on disk, are new or are gone, and what changed.
+Exit codes: 0 nothing below, 1 a file couldn't be read, a request failed or there was
+nothing to scan, 2:
+  scan    at least one High finding
+  diff    the update adds a High finding
+  check   a jar's code differs from its official file, or the jar or its update
+          adds a High finding
+  verify  a jar changed, is new or is gone since the baseline
 ```
 
 › real output: jarsnitch 0.4.0
@@ -36,6 +42,7 @@ its update adds a High finding).
 
 - **`--json`** can go anywhere on the line: `jarsnitch scan --json plugins/` works too.
 - **`--mc <version>`** (or `--mc=<version>`) and **`--no-updates`** only go with `check`. With another command they print an error and the usage, and exit with 1.
+- **`--file <path>`** (or `--file=<path>`) only goes with `baseline` and `verify`: the baseline file, `jarsnitch-baseline.json` in the current folder without it. `--json` doesn't go with `baseline`, which writes JSON to that file.
 - **Any other word starting with `-`** prints `error: unknown option -x`, then the usage, and exits with 1.
 - **The wrong number of arguments** (`diff` with one file, `scan` with none, an unknown command) prints the usage and exits with 1.
 - **Names in reports** are the file name only, never the folder it's in.
@@ -62,6 +69,8 @@ When several things apply, the first match decides:
 | `scan` | 2 if any jar has a High finding, even if another file failed. Otherwise 1 if a file was missing or unreadable, or nothing was scanned at all (for example a lone folder with no jars); a folder with no jars next to other files only prints a warning. Otherwise 0. |
 | `diff` | 1 if either file is missing or isn't a readable zip; nothing is printed to standard output. Otherwise 2 if the update adds a High finding. Otherwise 0. |
 | `check` | 2 if a jar's code differs from the official file of its version, or a jar or its update adds a High finding, even if another file or request failed. Otherwise 1 if a file was missing or unreadable, a request failed, or there was nothing to check. Otherwise 0. A jar that isn't on Modrinth or Hangar doesn't change it. |
+| `verify` | 2 if a jar changed, was replaced, is new or is gone since the baseline, even if another file failed. Otherwise 1 if the baseline is missing or can't be read, a jar couldn't be read, or there was nothing to verify. Otherwise 0. Findings don't change it. |
+| `baseline` | 1 if a file couldn't be read or there were no jars, and then nothing is written. Otherwise 0. |
 
 Reachability never changes an exit code: a High finding in code the plugin doesn't call still exits with 2.
 
@@ -95,6 +104,8 @@ Reachability never changes an exit code: a High finding in code the plugin doesn
 Finding blocks look the same as in `scan`. In `diff` they stay in severity order; a finding in code the plugin doesn't call is still marked "not called".
 
 `check` prints one block per jar, then a summary. The output is in [Check against official releases](check.md#on-the-command-line).
+
+`baseline` lists each jar it recorded. `verify` prints a block for each jar that changed, was replaced, is new or is gone, as in `diff`, then a summary; the output is in [Watch for changed jars](verify.md#verify).
 
 | Line | Meaning |
 |---|---|
